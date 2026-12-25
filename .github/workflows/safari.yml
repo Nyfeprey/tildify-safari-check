@@ -1,6 +1,12 @@
 name: Safari hover
 on:
   workflow_dispatch:
+    inputs:
+      page:
+        type: choice
+        description: Diagnostic page
+        options: [compare, hover]
+        default: compare
 
 permissions:
   contents: read
@@ -21,7 +27,12 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/hover"
           "$RUNNER_TEMP/hover/bin/python" -m pip install -q "selenium>=4.27,<5"
       - name: Check mouse hover and capture screenshots
-        run: '"$RUNNER_TEMP/hover/bin/python" hover.py'
+        env:
+          PAGE: ${{ inputs.page }}
+        run: |
+          script=hover.py
+          if [[ "$PAGE" == hover ]]; then script=hover_return.py; fi
+          "$RUNNER_TEMP/hover/bin/python" "$script"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
