@@ -123,6 +123,10 @@ function animateLayer(lab,node,tracks,opt){
   const anim=element.animate(frames,{duration,fill:'both',composite});
   anim.pause();anim.currentTime=0;
   lab.anims.push(anim);
+  if(composite==='add'&&$('persist').checked){
+   if(typeof anim.persist!=='function')throw Error('Animation.persist()');
+   anim.persist();
+  }
   if(composite==='add'&&anim.effect.composite!=='add')throw Error('composite: add');
  }
  if(method==='vars'){
@@ -268,7 +272,7 @@ const rows=cases.map((scene,i)=>{
 const ua=navigator.userAgent;
 const browser=ua.match(/(?:Chrome|Firefox|Edg|Version)\/[\d.]+/g)?.pop()?.replace('Version/','Safari ').replace('/',' ')||'Браузер';
 $('browser').textContent=browser+' · '+navigator.platform;
-const meta={version:'Motion Lab 1',ua,browser,platform:navigator.platform,dpr:devicePixelRatio};
+const meta={version:'Motion Lab 2',ua,browser,platform:navigator.platform,dpr:devicePixelRatio};
 const state=()=>cases[index];
 const animations=()=>labs.flatMap(l=>l.anims);
 const tick=()=>new Promise(resolve=>requestAnimationFrame(resolve));
@@ -318,6 +322,7 @@ function choose(i,quiet=false){
 }
 function play(direction,restart=false,interrupt=false){
  if(checking)return;
+ if(labs.some(l=>l.anims.some(a=>a.replaceState==='removed'))){const pos=now;choose(index,true);seek(pos)}
  pause();
  sign=direction;
  if(restart||(sign>0&&now>=state().duration-1)||(sign<0&&now<=0))seek(sign>0?0:state().duration);
@@ -369,7 +374,7 @@ async function scan(){
  document.querySelectorAll(controls).forEach(n=>n.disabled=true);
  $('repeat').checked=false;
  const totals=methods.map(()=>0);
- report={...meta,at:new Date().toISOString(),viewport:[innerWidth,innerHeight],tolerance:{px:1,opacity:.02},complete:false,results:[]};
+ report={...meta,persist:$('persist').checked,at:new Date().toISOString(),viewport:[innerWidth,innerHeight],tolerance:{px:1,opacity:.02},complete:false,results:[]};
  for(const row of rows)for(const cell of [...row.cells].slice(1)){cell.textContent='—';cell.className='';cell.title=''}
  try{
   for(let i=0;i<cases.length&&!stop;i++){
@@ -412,6 +417,7 @@ async function scan(){
    record(d,'finish');
    await tick();await tick();
    record(d,'two-frames-later');
+   labs.forEach((l,j)=>records[j].states=l.anims.map(a=>a.replaceState));
    for(const a of all)a.pause();
    for(const ms of frames){
     if(stop)break;
@@ -438,11 +444,11 @@ async function scan(){
  return report;
 }
 function currentReport(){
- return report||{...meta,scene:state().id,time:now,complete:false,frame:labs.map(l=>({method:l.method,...measure(l,now)}))};
+ return report||{...meta,persist:$('persist').checked,scene:state().id,time:now,complete:false,frame:labs.map(l=>({method:l.method,...measure(l,now)}))};
 }
 function summary(){
  if(!report)return JSON.stringify(currentReport());
- return ['Tildify Motion Lab 1',ua,report.at+' '+report.viewport.join('x')+' '+(report.complete?'complete':'partial'),
+ return ['Tildify Motion Lab 2 | persist='+report.persist,ua,report.at+' '+report.viewport.join('x')+' '+(report.complete?'complete':'partial'),
  'Max error (px) | vars / transform / individual / add | ~ sampled | ! outside tolerance',
  ...report.results.map(row=>row.id+' '+row.methods.map(v=>(ok(v)?'':'!')+(v.sampled?'~':'')+(v.error||v.px+(v.opacity>.02?' alpha='+v.opacity:''))).join(' / '))].join('\n');
 }
@@ -454,6 +460,12 @@ $('reverse').onclick=()=>play(-1);
 $('interrupt').onclick=()=>play(1,true,true);
 $('seek').oninput=e=>{pause();seek(+e.target.value);$('hint').textContent='Ручная проверка'};
 $('speed').onchange=()=>{if(running)play(sign,false,sequence)};
+$('persist').onchange=()=>{
+ report=null;
+ for(const row of rows)for(const cell of [...row.cells].slice(1)){cell.textContent='—';cell.className='';cell.title=''}
+ $('summary').textContent='Настройки №8 изменились. Запустите проверку, чтобы обновить таблицу.';
+ choose(index);
+};
 $('trace').onchange=()=>$('stages').classList.toggle('no-trace',!$('trace').checked);
 $('repeat').onchange=()=>{if($('repeat').checked){$('hover').checked=false;play(1,true)}};
 $('hover').onchange=()=>{pause();seek(0);$('repeat').checked=false;$('hint').textContent=$('hover').checked?'Наведите на любую из четырёх областей':''};

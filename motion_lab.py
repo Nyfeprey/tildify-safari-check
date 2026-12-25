@@ -5,7 +5,7 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
-URL = "https://cdn.tildify.app/diagnostics/d9f42a/motion.html"
+URL = "https://storage.yandexcloud.net/tildify-elements/diagnostics/d9f42a/motion.html?v=2"
 out = Path("results")
 out.mkdir(exist_ok=True)
 with webdriver.Safari() as browser:
@@ -32,5 +32,15 @@ with webdriver.Safari() as browser:
             browser.find_element(By.ID, "stages").screenshot(str(out / (case["id"] + ".png")))
     if failures:
         print("::warning::Outside tolerance: " + str(failures))
+    browser.find_element(By.ID, "persist").click()
+    browser.find_element(By.ID, "run").click()
+    wait.until(lambda d: not d.execute_script("return motionLab.busy"))
+    raw = browser.execute_script("return motionLab.report")
+    (out / "no-persist.json").write_text(json.dumps(raw, ensure_ascii=False))
+    raw_summary = browser.execute_script("return summary()")
+    print(raw_summary, flush=True)
+    (out / "no-persist.txt").write_text(raw_summary)
+    if not raw["complete"] or raw["persist"] or not result["persist"]:
+        raise SystemExit("Missing comparison with automatic removal enabled")
     if any(m in ("vars", "direct") for _, m in failures):
         raise SystemExit("Reference or direct transform exceeded tolerance")
