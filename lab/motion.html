@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Motion Lab · Tildify</title>
+<link rel="stylesheet" href="motion.css">
+<script defer src="motion.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+ <div class="brand"><svg width="29" height="29" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#5342e8"/><path d="M6 9h18M15 9v14" fill="none" stroke="white" stroke-width="4"/></svg>Tildify<span>Motion Lab</span></div>
+ <div class="bar actions"><span id="browser"></span><button id="copy">Скопировать отчёт</button><button id="download" title="Скачать отчёт в JSON">↓ JSON</button></div>
+</div></header>
+<main class="wrap">
+ <div class="bar heading"><div><h1 id="title"></h1><p id="subtitle"></p></div>
+ <div class="bar arrows"><button id="back" aria-label="Предыдущий сценарий">←</button><span id="counter"></span><button id="next" aria-label="Следующий сценарий">→</button></div></div>
+ <div id="stages" aria-label="Четыре способа воспроизведения"></div>
+ <div class="controls bar">
+ <button id="play" class="primary">▶ Пуск</button><button id="reverse" title="Вернуть в начало с обратным воспроизведением">Обратно</button>
+ <label class="time"><input id="seek" aria-label="Позиция на шкале времени" type="range" min="0" max="1000" value="0"><output id="clock"></output></label>
+ <select id="speed" aria-label="Скорость"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+ <button id="interrupt" title="Вход, быстрый уход и повторное наведение">Прервать и вернуть</button>
+ </div>
+ <div class="bar toggles">
+  <div class="bar"><label><input id="hover" type="checkbox"> При наведении</label>
+  <label><input id="repeat" type="checkbox"> Туда и обратно</label>
+  <label><input id="trace" type="checkbox" checked> Траектория</label></div>
+  <span id="hint" role="status" aria-live="polite"></span>
+ </div>
+ <section>
+ <div class="bar"><h2>Проверка сценариев</h2><button id="run" class="primary">Проверить все</button></div>
+ <p id="summary">Выберите строку для просмотра. Полный прогон занимает около 35 секунд. Оставьте вкладку активной.</p>
+ <div class="scroll"><table><thead><tr><th>Сценарий</th><th>CSS-переменные</th><th>transform</th><th>Отдельные</th><th>Сложение</th></tr></thead><tbody id="matrix"></tbody></table></div>
+ <details><summary>Как устроена проверка</summary>
+ <p>Это изолированные примеры. Использованы схема Motion с числовыми CSS-переменными и пружина со стенда Hover. Основная библиотека сайта здесь не загружается.</p>
+ <p>№ 3 задаёт transform целиком. № 7 использует translate, rotate и scale. При разных кривых внутри одного свойства № 3 и № 7 получают рассчитанные кадры с шагом не более 8,34 мс. Знак ≈ отмечает такую аппроксимацию. № 8 складывает смещения по осям через composite: add. Раздельные масштабы X и Y также используют add. Вращение работает отдельно.</p>
+ <p>В каждой точке времени сравниваются координаты трёх меток каждого слоя с расчётом порядка «смещение → базовый transform → точка вращения → поворот → масштаб». В ячейках показано максимальное отклонение в CSS-пикселях. Допуск 1 px, для непрозрачности 0,02. Сначала каждое движение воспроизводится в реальном времени. Конец измеряется сразу и через два кадра. Затем выполняется перемотка по контрольным точкам в обоих направлениях. Для визуальной оценки используйте пуск и замедление.</p>
+ <p>При обратном ходе стрелок пропускается удержание. Проверка координат не измеряет плавность отрисовки или производительность. В строках с отражением и занятым translate намеренно проверяется прямое применение каждого способа без автоматического переключения на другой.</p>
+ </details>
+ </section>
+ <dialog id="manual"><button id="close">Закрыть</button><p>Скопируйте выделенный отчёт.</p><textarea id="raw" readonly rows="12"></textarea></dialog>
+</main>
+</body></html>

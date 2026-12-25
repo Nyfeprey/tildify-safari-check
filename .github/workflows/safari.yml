@@ -5,7 +5,7 @@ on:
       page:
         type: choice
         description: Diagnostic page
-        options: [compare, hover]
+        options: [compare, hover, motion]
         default: compare
 
 permissions:
@@ -32,6 +32,7 @@ jobs:
         run: |
           script=hover.py
           if [[ "$PAGE" == hover ]]; then script=hover_return.py; fi
+          if [[ "$PAGE" == motion ]]; then script=motion_lab.py; fi
           "$RUNNER_TEMP/hover/bin/python" "$script"
       - uses: actions/upload-artifact@v7
         if: always()
