@@ -1,0 +1,31 @@
+name: Safari hover
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    runs-on: macos-26
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Prepare desktop Safari
+        run: |
+          sw_vers
+          safaridriver --version
+          sudo safaridriver --enable
+          python3 -m venv "$RUNNER_TEMP/hover"
+          "$RUNNER_TEMP/hover/bin/python" -m pip install -q "selenium>=4.27,<5"
+      - name: Check mouse hover and capture screenshots
+        run: '"$RUNNER_TEMP/hover/bin/python" hover.py'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: safari-hover
+          path: results/
+          retention-days: 7
+          if-no-files-found: warn
