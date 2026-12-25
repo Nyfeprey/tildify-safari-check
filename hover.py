@@ -1,4 +1,5 @@
 import json
+import subprocess
 import time
 from pathlib import Path
 
@@ -18,12 +19,32 @@ def move(driver, x, y):
     actions.perform()
 
 
+def safari_window():
+    script = """
+        ObjC.import('CoreGraphics')
+        const windows = ObjC.deepUnwrap($.CGWindowListCopyWindowInfo(1, 0))
+        const win = windows.find(w => w.kCGWindowOwnerName === 'Safari'
+            && w.kCGWindowLayer === 0 && w.kCGWindowBounds.Width >= 800)
+        win ? String(win.kCGWindowNumber) : '0'
+    """
+    result = subprocess.run(["osascript", "-l", "JavaScript", "-e", script],
+                            capture_output=True, text=True)
+    if result.returncode:
+        print(result.stderr)
+    return int(result.stdout.strip() or 0)
+
+
 def run(driver, slow):
     prefix = "slow" if slow else "normal"
     factor = 3 if slow else 1
 
     def capture(name):
-        driver.save_screenshot(str(out / f"{prefix}-{name}.png"))
+        target = out / f"{prefix}-{name}.png"
+        if window:
+            subprocess.run(["screencapture", "-x", "-o", f"-l{window}", str(target)],
+                           timeout=5)
+        if not target.exists():
+            driver.save_screenshot(str(target))
 
     def wait_until(ms):
         time.sleep(max(0, started + ms * factor / 1000 - time.monotonic()))
@@ -54,6 +75,8 @@ def run(driver, slow):
                          - buy.offsetHeight/2 - 3};
     """)
     print(prefix, info, flush=True)
+    window = safari_window()
+    print("Safari window", window, flush=True)
     capture("0-start")
     started = time.monotonic()
     try:
@@ -68,6 +91,9 @@ def run(driver, slow):
         capture("3-cart")
         wait_until(2300)
         capture("4-end")
+        if (out / f"{prefix}-0-start.png").read_bytes() == (out / f"{prefix}-4-end.png").read_bytes():
+            print("Identical screenshots, trying element capture", flush=True)
+            driver.find_element(By.ID, "grid").screenshot(str(out / f"{prefix}-grid.png"))
     finally:
         result = driver.execute_script("""
             return {events:hoverEvents, report:document.querySelector('#result').value,
